@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎨 Shape Puzzle Adventure! 🧸</title>
+    
+    <!-- Tailwind CSS for modern fluid design layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Playful rounded font for kids apps -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #FFDEE9 0%, #B5FFFC 100%);
+            overscroll-behavior: none;
+            touch-action: none;
+        }
+
+        /* Fun animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        .animate-wiggle {
+            animation: wiggle 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-gold {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px rgba(253, 224, 71, 0.6)); }
+            50% { transform: scale(1.05); filter: drop-shadow(0 0 15px rgba(253, 224, 71, 1)); }
+        }
+        .animate-pulse-gold {
+            animation: pulse-gold 2s infinite;
+        }
+
+        /* Bounce scaling pop-up effect */
+        .bounce-pop {
+            animation: bouncePop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes bouncePop {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Custom scrollbar for sticker drawer */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Active dragging look */
+        .dragging {
+            filter: drop-shadow(0 15px 12px rgba(0,0,0,0.3)) scale(1.15) !important;
+            cursor: grabbing !important;
+        }
+    </style>
+</head>
+<body class="w-full h-screen flex flex-col justify-between overflow-hidden select-none">
+
+    <!-- Sound & Voice Control Bar (Top Left) -->
+    <div class="absolute top-4 left-4 z-40 flex gap-2">
+        <button id="btn-sound" onclick="toggleSound()" class="bg-white/80 backdrop-blur-sm p-3 rounded-full shadow-lg border-2 border-pink-300 hover:scale-110 active:scale-90 transition-all text-2xl">
+            🔊
+        </button>
+        <button id="btn-voice" onclick="toggleVoice()" class="bg-white/80 backdrop-blur-sm p-3 rounded-full shadow-lg border-2 border-pink-300 hover:scale-110 active:scale-90 transition-all text-2xl">
+            🗣️
+        </button>
+    </div>
+
+    <!-- Stats & Sunny Sidekick Panel (Top Right) -->
+    <div class="absolute top-4 right-4 z-40 flex items-center gap-3">
+        <!-- Stars Counter -->
+        <div class="bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full shadow-md border-2 border-yellow-300 flex items-center gap-2">
+            <span class="text-3xl text-yellow-400 animate-spin-slow">⭐</span>
+            <span id="star-count" class="text-2xl font-bold text-yellow-600">0</span>
+        </div>
+
+        <!-- Sunny Sidekick Avatar -->
+        <div id="sunny-sidekick" class="relative w-16 h-16 bg-yellow-300 rounded-full border-4 border-yellow-400 shadow-lg flex items-center justify-center cursor-pointer overflow-hidden transition-transform duration-300 hover:scale-110">
+            <!-- Sunny rays -->
+            <div class="absolute w-full h-full border-4 border-dashed border-yellow-500 rounded-full animate-spin-slow opacity-60"></div>
+            <!-- Eyes -->
+            <div class="flex gap-2 z-10">
+                <div class="w-3 h-3 bg-slate-800 rounded-full relative flex items-center justify-center">
+                    <div id="pupil-left" class="w-1 h-1 bg-white rounded-full absolute top-0.5 left-0.5"></div>
+                </div>
+                <div class="w-3 h-3 bg-slate-800 rounded-full relative flex items-center justify-center">
+                    <div id="pupil-right" class="w-1 h-1 bg-white rounded-full absolute top-0.5 left-0.5"></div>
+                </div>
+            </div>
+            <!-- Smile -->
+            <div class="absolute bottom-3 w-6 h-3 border-b-4 border-slate-800 rounded-b-full"></div>
+        </div>
+    </div>
+
+    <!-- MAIN APP SCREEN AREA -->
+    <main id="game-canvas-parent" class="flex-grow w-full flex flex-col justify-center items-center p-4 relative">
+        
+        <!-- ================= HOME SPLASH SCREEN ================= -->
+        <div id="screen-home" class="w-full max-w-4xl text-center flex flex-col items-center justify-center gap-8 z-10 bounce-pop">
+            
+            <!-- Super Cute Cloud Banner -->
+            <div class="relative animate-float">
+                <div class="absolute inset-0 bg-pink-300 rounded-full blur-2xl opacity-40"></div>
+                <h1 class="text-5xl md:text-7xl font-bold text-pink-500 tracking-wider drop-shadow-md">
+                    SHAPE PUZZLE
+                </h1>
+                <h2 class="text-3xl md:text-5xl font-bold text-sky-500 mt-2 tracking-wide">
+                    🎉 ADVENTURE 🎉
+                </h2>
+            </div>
+
+            <!-- Beautiful Game Modes grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full px-4 max-w-2xl mt-4">
+                <!-- Mode 1 Button -->
+                <button onclick="launchMode('classic')" class="bg-white/95 hover:bg-white border-b-8 border-r-4 border-sky-400 p-5 rounded-3xl shadow-xl flex items-center gap-5 transform transition hover:-translate-y-2 active:scale-95 group">
+                    <div class="w-16 h-16 bg-sky-100 rounded-2xl flex items-center justify-center text-4xl group-hover:animate-wiggle">🌟</div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold text-sky-600">Shape Matcher</h3>
+                        <p class="text-gray-500 text-sm">Match colorful shapes to shadows!</p>
+                    </div>
+                </button>
+
+                <!-- Mode 2 Button -->
+                <button onclick="launchMode('builder')" class="bg-white/95 hover:bg-white border-b-8 border-r-4 border-emerald-400 p-5 rounded-3xl shadow-xl flex items-center gap-5 transform transition hover:-translate-y-2 active:scale-95 group">
+                    <div class="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center text-4xl group-hover:animate-wiggle">🚀</div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold text-emerald-600">Toy Builder</h3>
+                        <p class="text-gray-500 text-sm">Build spaceships, houses & cars!</p>
+                    </div>
+                </button>
+
+                <!-- Mode 3 Button -->
+                <button onclick="launchMode('sorter')" class="bg-white/95 hover:bg-white border-b-8 border-r-4 border-purple-400 p-5 rounded-3xl shadow-xl flex items-center gap-5 transform transition hover:-translate-y-2 active:scale-95 group">
+                    <div class="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center text-4xl group-hover:animate-wiggle">🧺</div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold text-purple-600">Sorting Toy Box</h3>
+                        <p class="text-gray-500 text-sm">Sort colored shapes into buckets!</p>
+                    </div>
+                </button>
+
+                <!-- Sticker Book Button -->
+                <button onclick="launchMode('stickers')" class="bg-white/95 hover:bg-white border-b-8 border-r-4 border-pink-400 p-5 rounded-3xl shadow-xl flex items-center gap-5 transform transition hover:-translate-y-2 active:scale-95 group">
+                    <div class="w-16 h-16 bg-pink-100 rounded-2xl flex items-center justify-center text-4xl group-hover:animate-wiggle">🦄</div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold text-pink-600">Sticker Book</h3>
+                        <p class="text-gray-500 text-sm">Use stars to unlock sticker fun!</p>
+                    </div>
+                </button>
+            </div>
+            
+            <p class="text-gray-600 font-semibold text-lg">Pick a game to start playing! 👇</p>
+        </div>
+
+
+        <!-- ================= ACTIVE GAME SCREEN ================= -->
+        <div id="screen-game" class="hidden w-full h-full max-w-5xl flex flex-col relative z-10">
+            <!-- Game Play Header Controls -->
+            <div class="w-full flex justify-between items-center px-4 py-2 border-b-4 border-pink-200 bg-white/60 rounded-2xl shadow-sm mb-4">
+                <button onclick="goHome()" class="bg-rose-400 hover:bg-rose-500 text-white font-bold px-5 py-2.5 rounded-full border-b-4 border-rose-600 text-lg transition shadow active:scale-90 flex items-center gap-2">
+                    🏠 Home
+                </button>
+                <div class="flex flex-col items-center">
+                    <h2 id="game-title" class="text-2xl md:text-3xl font-bold text-indigo-600">Shape Puzzle</h2>
+                    <p id="game-subtitle" class="text-sm font-semibold text-indigo-400">Level 1</p>
+                </div>
+                <button id="btn-next-puzzle" onclick="onNextLevel()" class="bg-amber-400 hover:bg-amber-500 text-white font-bold px-6 py-2.5 rounded-full border-b-4 border-amber-600 text-lg transition shadow active:scale-90 animate-pulse hidden">
+                    Next Level ➜
+                </button>
+                <div id="score-display-fallback" class="w-24 text-center">
+                    <!-- Placeholder spacing for balance -->
+                </div>
+            </div>
+
+            <!-- Interative SVG Play Area (This renders our gameplay vectors beautifully) -->
+            <div class="flex-grow bg-white/70 backdrop-blur-md rounded-3xl border-4 border-white/90 shadow-2xl overflow-hidden relative min-h-[380px] flex items-center justify-center">
+                
+                <!-- Falling cloud layer for sorting or scenery -->
+                <div class="absolute inset-x-0 top-0 h-full pointer-events-none opacity-40">
+                    <div class="absolute top-10 left-12 w-28 h-10 bg-white rounded-full blur-xs animate-float" style="animation-delay: 0.5s;"></div>
+                    <div class="absolute top-24 right-16 w-36 h-12 bg-white rounded-full blur-xs animate-float" style="animation-delay: 1.5s;"></div>
+                </div>
+
+                <!-- Game Play SVGs -->
+                <svg id="game-svg-canvas" class="w-full h-full min-h-[380px] cursor-default" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Dynamic game graphics are injected here -->
+                </svg>
+
+                <!-- Floating Helper Speech Prompt Overlay -->
+                <div id="speech-bubble" class="absolute bottom-4 left-6 bg-indigo-600 text-white font-bold py-2.5 px-5 rounded-2xl rounded-bl-none shadow-xl border-2 border-indigo-400 transition-all scale-0 origin-bottom-left max-w-xs text-sm">
+                    Hi, drag the puzzle block into position!
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= STICKER BOOK WINDOW (DRAWER OVERLAY) ================= -->
+    <div id="sticker-drawer-bar" class="hidden w-full bg-indigo-900/90 text-white p-4 border-t-8 border-indigo-500 z-30 transition-all transform translate-y-0">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="text-center md:text-left">
+                <h3 class="text-2xl font-bold text-pink-300">🎉 Drag stickers onto the landscape!</h3>
+                <p class="text-sm text-indigo-200">Unlock sticker styles by getting high scores!</p>
+            </div>
+            
+            <!-- Stickers Palette Scroll Box -->
+            <div id="stickers-container" class="flex gap-4 overflow-x-auto no-scrollbar max-w-full md:max-w-2xl py-2 px-1">
+                <!-- Programmatically generated cute SVG stickers go here -->
+            </div>
+
+            <button onclick="clearStickers()" class="bg-red-500 hover:bg-red-600 text-white font-bold px-4 py-2 rounded-full border-b-4 border-red-700 active:scale-95 transition-all text-sm">
+                Clear Page 🧹
+            </button>
+        </div>
+    </div>
+
+    <!-- Celebration & Star Award Overlay Modal -->
+    <div id="modal-success" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl border-8 border-pink-400 p-8 shadow-2xl max-w-md w-full text-center bounce-pop">
+            <div class="text-7xl animate-float">🧸</div>
+            <h2 class="text-4xl font-extrabold text-pink-500 mt-4">SPECTACULAR!</h2>
+            <p class="text-gray-500 font-semibold mt-2">You solved the puzzle perfectly!</p>
+            
+            <!-- Stars animation -->
+            <div class="flex justify-center gap-4 my-6">
+                <span class="text-5xl text-yellow-400 animate-pulse">⭐</span>
+                <span class="text-6xl text-yellow-400 animate-bounce" style="animation-delay: 0.15s;">⭐</span>
+                <span class="text-5xl text-yellow-400 animate-pulse" style="animation-delay: 0.3s;">⭐</span>
+            </div>
+
+            <div class="bg-amber-50 p-4 rounded-2xl mb-6 border border-amber-200">
+                <p class="text-amber-800 font-bold" id="badge-announcement">🏆 You unlocked 3 new stickers!</p>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button onclick="onNextLevel()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl border-b-8 border-green-700 text-xl transition active:scale-95 shadow">
+                    Next Adventure! ➜
+                </button>
+                <button onclick="switchToStickerBookFromModal()" class="w-full bg-pink-400 hover:bg-pink-500 text-white font-bold py-3 rounded-2xl border-b-4 border-pink-600 text-lg transition active:scale-95 shadow">
+                    Go to Sticker Book 🎨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Audio Context & Puzzle Engine Logic -->
+    <script>
+        // Web Audio Synthesizer Setup
+        let audioCtx = null;
+        let playSounds = true;
+        let speakVoice = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Play synthetic retro-cute sound effects
+        function triggerSynth(type) {
+            if (!playSounds) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'snap') {
+                // Short happy snap
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(350, now);
+                osc.frequency.exponentialRampToValueAtTime(700, now + 0.12);
+                gainNode.gain.setValueAtTime(0.25, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } 
+            else if (type === 'success') {
+                // Happy cute arpeggio
+                const scale = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                scale.forEach((freq, i) => {
+                    const singleOsc = audioCtx.createOscillator();
+                    const singleGain = audioCtx.createGain();
+                    singleOsc.connect(singleGain);
+                    singleGain.connect(audioCtx.destination);
+                    
+                    singleOsc.type = 'sine';
+                    singleOsc.frequency.setValueAtTime(freq, now + i * 0.08);
+                    
+                    singleGain.gain.setValueAtTime(0, now);
+                    singleGain.gain.linearRampToValueAtTime(0.2, now + i * 0.08);
+                    singleGain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.25);
+                    
+                    singleOsc.start(now + i * 0.08);
+                    singleOsc.stop(now + i * 0.08 + 0.3);
+                });
+            } 
+            else if (type === 'sort-success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(450, now);
+                osc.frequency.setValueAtTime(900, now + 0.08);
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+            else if (type === 'boop-mismatch') {
+                // Gentle cartoonish "oops" slide
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+            else if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1000, now);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+        }
+
+        // Speech synthesis prompts to encourage cognitive development
+        function speakWord(phrase) {
+            if (!speakVoice) return;
+            try {
+                // Cancel ongoing speak requests
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(phrase);
+                utterance.rate = 1.05;
+                utterance.pitch = 1.3; // Cute cartoon voice level
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                // Fallback gracefully if speech synthesis not available
+            }
+        }
+
+        function toggleSound() {
+            playSounds = !playSounds;
+            document.getElementById('btn-sound').textContent = playSounds ? '🔊' : '🔇';
+            triggerSynth('click');
+        }
+
+        function toggleVoice() {
+            speakVoice = !speakVoice;
+            document.getElementById('btn-voice').textContent = speakVoice ? '🗣️' : '🤫';
+            triggerSynth('click');
+        }
+
+        // ================= GAME STATES & ASSETS =================
+        let gameMode = 'none';
+        let level = 1;
+        let totalStars = 0;
+        let matchedShapesCount = 0;
+        let totalShapesToMatch = 0;
+
+        // Custom SVGs definitions for pieces and outline templates
+        const CORE_GEOMETRIC_SHAPES = {
+            triangle: { name: 'Triangle', color: '#EF4444', d: 'M50,10 L90,90 L10,90 Z' },
+            square: { name: 'Square', color: '#3B82F6', d: 'M15,15 L85,15 L85,85 L15,85 Z' },
+            circle: { name: 'Circle', color: '#10B981', d: 'M50,50 m-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0' },
+            star: { name: 'Star', color: '#F59E0B', d: 'M50,5 L63,38 L98,38 L70,58 L81,91 L50,70 L19,91 L30,58 L2,38 L37,38 Z' },
+            heart: { name: 'Heart', color: '#EC4899', d: 'M50,30 C50,10 10,10 10,45 C10,75 50,95 50,95 C50,95 90,75 90,45 C90,10 50,10 50,30 Z' },
+            crescent: { name: 'Moon', color: '#8B5CF6', d: 'M25,15 C45,15 65,30 65,55 C65,75 48,90 28,90 C48,90 58,75 58,55 C58,35 45,18 25,15 Z' },
+            diamond: { name: 'Diamond', color: '#06B6D4', d: 'M50,10 L90,50 L50,90 L10,50 Z' },
+            trapezoid: { name: 'Trapezoid', color: '#14B8A6', d: 'M25,20 L75,20 L95,80 L5,80 Z' }
+        };
+
+        const BUILDER_TEMPLATES = [
+            {
+                name: 'Friendly Space Rocket',
+                announcement: 'You built a Space Rocket!',
+                bgType: 'space',
+                scale: 1,
+                parts: [
+                    { id: 'rocket-body', shape: 'square', color: '#3B82F6', text: 'Rocket Base', targetX: 400, targetY: 280, scaleX: 1.2, scaleY: 1.8, rotate: 0 },
+                    { id: 'rocket-nose', shape: 'triangle', color: '#EF4444', text: 'Nose Cone', targetX: 400, targetY: 145, scaleX: 1.2, scaleY: 1.0, rotate: 0 },
+                    { id: 'rocket-left-wing', shape: 'triangle', color: '#F59E0B', text: 'Left Wing', targetX: 300, targetY: 340, scaleX: 0.8, scaleY: 0.8, rotate: -90 },
+                    { id: 'rocket-right-wing', shape: 'triangle', color: '#F59E0B', text: 'Right Wing', targetX: 500, targetY: 340, scaleX: 0.8, scaleY: 0.8, rotate: 90 },
+                    { id: 'rocket-window', shape: 'circle', color: '#06B6D4', text: 'Window', targetX: 400, targetY: 250, scaleX: 0.5, scaleY: 0.5, rotate: 0 }
+                ]
+            },
+            {
+                name: 'Cozy Little House',
+                announcement: 'You built a Beautiful House!',
+                bgType: 'garden',
+                scale: 1,
+                parts: [
+                    { id: 'house-base', shape: 'square', color: '#8B5CF6', text: 'Main Wall', targetX: 400, targetY: 300, scaleX: 2.0, scaleY: 1.8, rotate: 0 },
+                    { id: 'house-roof', shape: 'triangle', color: '#EF4444', text: 'Roof Triangle', targetX: 400, targetY: 160, scaleX: 2.4, scaleY: 1.2, rotate: 0 },
+                    { id: 'house-door', shape: 'square', color: '#F59E0B', text: 'Wooden Door', targetX: 400, targetY: 340, scaleX: 0.5, scaleY: 0.9, rotate: 0 },
+                    { id: 'house-window', shape: 'circle', color: '#06B6D4', text: 'Round Window', targetX: 310, targetY: 260, scaleX: 0.4, scaleY: 0.4, rotate: 0 }
+                ]
+            },
+            {
+                name: 'Choo Choo Toy Train',
+                announcement: 'You built a Toy Train!',
+                bgType: 'garden',
+                scale: 1,
+                parts: [
+                    { id: 'train-cabin', shape: 'square', color: '#06B6D4', text: 'Engine Room', targetX: 470, targetY: 260, scaleX: 1.2, scaleY: 1.4, rotate: 0 },
+                    { id: 'train-boiler', shape: 'square', color: '#EC4899', text: 'Steam Engine', targetX: 340, targetY: 280, scaleX: 1.5, scaleY: 1.0, rotate: 0 },
+                    { id: 'train-wheel1', shape: 'circle', color: '#F59E0B', text: 'Front Wheel', targetX: 310, targetY: 370, scaleX: 0.6, scaleY: 0.6, rotate: 0 },
+                    { id: 'train-wheel2', shape: 'circle', color: '#F59E0B', text: 'Back Wheel', targetX: 470, targetY: 370, scaleX: 0.6, scaleY: 0.6, rotate: 0 },
+                    { id: 'train-funnel', shape: 'triangle', color: '#EF4444', text: 'Chimney Stack', targetX: 280, targetY: 200, scaleX: 0.5, scaleY: 0.6, rotate: 180 }
+                ]
+            },
+            {
+                name: 'Adventurous Sail Boat',
+                announcement: 'You built a Cute Sail Boat!',
+                bgType: 'ocean',
+                scale: 1,
+                parts: [
+                    { id: 'boat-hull', shape: 'trapezoid', color: '#10B981', text: 'Boat Base', targetX: 400, targetY: 330, scaleX: 1.8, scaleY: 1.0, rotate: 180 },
+                    { id: 'boat-sail-large', shape: 'triangle', color: '#EF4444', text: 'Big Sail', targetX: 370, targetY: 200, scaleX: 1.0, scaleY: 1.6, rotate: 90 },
+                    { id: 'boat-sail-small', shape: 'triangle', color: '#06B6D4', text: 'Small Sail', targetX: 450, targetY: 220, scaleX: 0.6, scaleY: 1.2, rotate: -90 }
+                ]
+            }
+        ];
+
+        // Animated STICKERS kids can unlock as high score rewards!
+        const STICKER_TEMPLATES = [
+            { icon: '🦄', name: 'Magic Unicorn', class: 'animate-bounce' },
+            { icon: '🦖', name: 'Baby Dino', class: 'animate-pulse-gold' },
+            { icon: '🚀', name: 'Cosmic Rocket', class: 'animate-float' },
+            { icon: '🐱', name: 'Chibi Cat', class: 'animate-wiggle' },
+            { icon: '🐠', name: 'Rainbow Fish', class: 'animate-float' },
+            { icon: '🌍', name: 'Planet Earth', class: 'animate-spin-slow' },
+            { icon: '🧸', name: 'Plush Bear', class: 'animate-pulse' },
+            { icon: '🍦', name: 'Sweet Ice Cream', class: 'animate-wiggle' }
+        ];
+
+        // ================= POINTER EVENT DRAG SYSTEM =================
+        let isDragging = false;
+        let dragTarget = null;
+        let dragStartOffset = { x: 0, y: 0 };
+        let dragOrigCoords = { x: 0, y: 0 };
+        let activePuzzlePartData = null; // Associated custom data for current piece
+
+        const svgCanvas = document.getElementById('game-svg-canvas');
+
+        // Convert page ClientX/Y coordinates cleanly into SVG ViewBox coordinates (800x500)
+        function getSVGCoords(e) {
+            const point = svgCanvas.createSVGPoint();
+            // Support unified Touch & Mouse Events
+            if (e.touches && e.touches.length > 0) {
+                point.x = e.touches[0].clientX;
+                point.y = e.touches[0].clientY;
+            } else {
+                point.x = e.clientX;
+                point.y = e.clientY;
+            }
+            const screenMatrix = svgCanvas.getScreenCTM();
+            if (screenMatrix) {
+                return point.matrixTransform(screenMatrix.inverse());
+            }
+            return { x: point.x, y: point.y };
+        }
+
+        // ================= GAME INITIATION =================
+        function launchMode(mode) {
+            triggerSynth('click');
+            gameMode = mode;
+            level = 1;
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+
+            if (mode === 'stickers') {
+                document.getElementById('sticker-drawer-bar').classList.remove('hidden');
+                document.getElementById('game-title').textContent = "🦄 Sticker Wonderland";
+                document.getElementById('game-subtitle').textContent = "Drag stickers to paint your scenery!";
+                loadStickerCanvasMode();
+            } else {
+                document.getElementById('sticker-drawer-bar').classList.add('hidden');
+                loadLevel();
+            }
+            
+            // Eye tracking look initializations
+            setupSunnyAnimation();
+        }
+
+        function goHome() {
+            triggerSynth('click');
+            gameMode = 'none';
+            document.getElementById('screen-home').classList.remove('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('sticker-drawer-bar').classList.add('hidden');
+        }
+
+        // Setup the current Level Layout with randomized shapes
+        function loadLevel() {
+            svgCanvas.innerHTML = '';
+            matchedShapesCount = 0;
+            document.getElementById('btn-next-puzzle').classList.add('hidden');
+
+            // 1. Classic Mode (Shape Silhouette Matcher)
+            if (gameMode === 'classic') {
+                document.getElementById('game-title').textContent = "🌟 Shape Matcher";
+                document.getElementById('game-subtitle').textContent = `Level ${level}`;
+                
+                // Shuffle core shapes and select 4 random shapes
+                const availableShapesKeys = Object.keys(CORE_GEOMETRIC_SHAPES);
+                const chosenKeys = shuffleArray([...availableShapesKeys]).slice(0, 4);
+                
+                totalShapesToMatch = chosenKeys.length;
+                
+                // Generate matched targets (silhouettes) positioned at the bottom row
+                chosenKeys.forEach((key, index) => {
+                    const shapeDef = CORE_GEOMETRIC_SHAPES[key];
+                    const targetX = 140 + index * 170;
+                    const targetY = 320;
+                    
+                    // Create Target Shadow
+                    const shadowGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    shadowGroup.setAttribute("class", "shadow-target");
+                    shadowGroup.dataset.shapeKey = key;
+                    shadowGroup.dataset.targetX = targetX;
+                    shadowGroup.dataset.targetY = targetY;
+
+                    // Shadow outline glow circle
+                    const dashRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    dashRing.setAttribute("cx", targetX);
+                    dashRing.setAttribute("cy", targetY);
+                    dashRing.setAttribute("r", "60");
+                    dashRing.setAttribute("fill", "rgba(255, 255, 255, 0.4)");
+                    dashRing.setAttribute("stroke", "#D1D5DB");
+                    dashRing.setAttribute("stroke-width", "4");
+                    dashRing.setAttribute("stroke-dasharray", "8, 8");
+                    shadowGroup.appendChild(dashRing);
+
+                    // Gray visual silhouette shape
+                    const pathNode = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    pathNode.setAttribute("d", shapeDef.d);
+                    pathNode.setAttribute("fill", "#9CA3AF");
+                    pathNode.setAttribute("opacity", "0.4");
+                    // Centering math: SVG is designed for 100x100 frame, center at 0,0 dynamically by offsetting with transform
+                    pathNode.setAttribute("transform", `translate(${targetX - 50}, ${targetY - 50})`);
+                    shadowGroup.appendChild(pathNode);
+
+                    svgCanvas.appendChild(shadowGroup);
+                });
+
+                // Generate draggable puzzle pieces styled brightly at the top row (shuffled order)
+                const randomizedPiecesKeys = shuffleArray([...chosenKeys]);
+                randomizedPiecesKeys.forEach((key, index) => {
+                    const shapeDef = CORE_GEOMETRIC_SHAPES[key];
+                    const startX = 140 + index * 170;
+                    const startY = 120;
+
+                    const dragPiece = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    dragPiece.setAttribute("class", "draggable-piece cursor-grab active:scale-105 transition-transform duration-100");
+                    dragPiece.dataset.shapeKey = key;
+                    dragPiece.dataset.startX = startX;
+                    dragPiece.dataset.startY = startY;
+
+                    // Drop Shadow overlay behind
+                    const shadowPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    shadowPath.setAttribute("d", shapeDef.d);
+                    shadowPath.setAttribute("fill", "rgba(0,0,0,0.15)");
+                    shadowPath.setAttribute("transform", `translate(${startX - 46}, ${startY - 43})`);
+                    dragPiece.appendChild(shadowPath);
+
+                    // Solid color foreground shape
+                    const pathNode = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    pathNode.setAttribute("d", shapeDef.d);
+                    pathNode.setAttribute("fill", shapeDef.color);
+                    pathNode.setAttribute("stroke", "#FFFFFF");
+                    pathNode.setAttribute("stroke-width", "4");
+                    pathNode.setAttribute("transform", `translate(${startX - 50}, ${startY - 50})`);
+                    dragPiece.appendChild(pathNode);
+
+                    // Cute blinking eyes on the draggable geometric block!
+                    const eyeL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    eyeL.setAttribute("cx", startX - 12);
+                    eyeL.setAttribute("cy", startY);
+                    eyeL.setAttribute("r", "5");
+                    eyeL.setAttribute("fill", "#000000");
+                    dragPiece.appendChild(eyeL);
+
+                    const eyeR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    eyeR.setAttribute("cx", startX + 12);
+                    eyeR.setAttribute("cy", startY);
+                    eyeR.setAttribute("r", "5");
+                    eyeR.setAttribute("fill", "#000000");
+                    dragPiece.appendChild(eyeR);
+
+                    // Adorable blush cheeks
+                    const cheekL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    cheekL.setAttribute("cx", startX - 22);
+                    cheekL.setAttribute("cy", startY + 8);
+                    cheekL.setAttribute("r", "4");
+                    cheekL.setAttribute("fill", "rgba(239, 68, 68, 0.5)");
+                    dragPiece.appendChild(cheekL);
+
+                    const cheekR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    cheekR.setAttribute("cx", startX + 22);
+                    cheekR.setAttribute("cy", startY + 8);
+                    cheekR.setAttribute("r", "4");
+                    cheekR.setAttribute("fill", "rgba(239, 68, 68, 0.5)");
+                    dragPiece.appendChild(cheekR);
+
+                    // Smiling mouth
+                    const mouth = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    mouth.setAttribute("d", `M ${startX - 6} ${startY + 10} Q ${startX} ${startY + 16} ${startX + 6} ${startY + 10}`);
+                    mouth.setAttribute("stroke", "#000000");
+                    mouth.setAttribute("stroke-width", "3");
+                    mouth.setAttribute("fill", "none");
+                    dragPiece.appendChild(mouth);
+
+                    svgCanvas.appendChild(dragPiece);
+
+                    // Attach Drag & Snap listeners
+                    attachDragEventListeners(dragPiece);
+                });
+
+                speakWord(`Let's match! Drag the shapes to their outlines.`);
+                showBubble("Can you match the colorful shapes with their shadows? You got this!");
+            }
+
+            // 2. Toy Builder Mode (Construct multi-shape composite toys)
+            else if (gameMode === 'builder') {
+                const currentTemplate = BUILDER_TEMPLATES[(level - 1) % BUILDER_TEMPLATES.length];
+                document.getElementById('game-title').textContent = "🚀 Toy Builder";
+                document.getElementById('game-subtitle').textContent = currentTemplate.name;
+
+                totalShapesToMatch = currentTemplate.parts.length;
+
+                // Set thematic background in SVG dynamically (Sky, Ocean, Space)
+                renderCanvasBackdrop(currentTemplate.bgType);
+
+                // Render the complete composite silhouette (target zone) in the center
+                const mainTargetGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                mainTargetGroup.setAttribute("opacity", "0.25");
+                
+                currentTemplate.parts.forEach(part => {
+                    const shapeDef = CORE_GEOMETRIC_SHAPES[part.shape];
+                    const silhouettePart = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    silhouettePart.setAttribute("d", shapeDef.d);
+                    silhouettePart.setAttribute("fill", "#4B5563");
+                    silhouettePart.setAttribute("stroke", "#111827");
+                    silhouettePart.setAttribute("stroke-width", "5");
+                    
+                    // Transform based on design target mapping coordinates
+                    const transformStr = `translate(${part.targetX - 50}, ${part.targetY - 50}) scale(${part.scaleX}, ${part.scaleY}) rotate(${part.rotate}, 50, 50)`;
+                    silhouettePart.setAttribute("transform", transformStr);
+                    mainTargetGroup.appendChild(silhouettePart);
+                });
+                svgCanvas.appendChild(mainTargetGroup);
+
+                // Scatter active building parts on the side shelfs
+                const leftShelfX = 100;
+                const rightShelfX = 700;
+
+                // Draw decorative side shelves for scattering elements
+                const shelfLeftLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                shelfLeftLine.setAttribute("x1", "20"); shelfLeftLine.setAttribute("y1", "380");
+                shelfLeftLine.setAttribute("x2", "180"); shelfLeftLine.setAttribute("y2", "380");
+                shelfLeftLine.setAttribute("stroke", "#B45309"); shelfLeftLine.setAttribute("stroke-width", "10");
+                shelfLeftLine.setAttribute("stroke-linecap", "round");
+                svgCanvas.appendChild(shelfLeftLine);
+
+                const shelfRightLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                shelfRightLine.setAttribute("x1", "620"); shelfRightLine.setAttribute("y1", "380");
+                shelfRightLine.setAttribute("x2", "780"); shelfRightLine.setAttribute("y2", "380");
+                shelfRightLine.setAttribute("stroke", "#B45309"); shelfRightLine.setAttribute("stroke-width", "10");
+                shelfRightLine.setAttribute("stroke-linecap", "round");
+                svgCanvas.appendChild(shelfRightLine);
+
+                currentTemplate.parts.forEach((part, index) => {
+                    const shapeDef = CORE_GEOMETRIC_SHAPES[part.shape];
+                    
+                    // alternate pieces scatter between left and right shelfs
+                    const startX = index % 2 === 0 ? (60 + Math.random()*80) : (660 + Math.random()*80);
+                    const startY = 120 + Math.floor(index / 2) * 110;
+
+                    const dragPiece = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    dragPiece.setAttribute("class", "draggable-piece cursor-grab transition-all duration-75");
+                    // Anchor configuration attributes directly onto the SVG element object
+                    dragPiece.dataset.partId = part.id;
+                    dragPiece.dataset.shapeKey = part.shape;
+                    dragPiece.dataset.targetX = part.targetX;
+                    dragPiece.dataset.targetY = part.targetY;
+                    dragPiece.dataset.startX = startX;
+                    dragPiece.dataset.startY = startY;
+                    dragPiece.dataset.isBuilderPart = "true";
+
+                    // Store details in local memory
+                    dragPiece.partConfiguration = part;
+
+                    const pathNode = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    pathNode.setAttribute("d", shapeDef.d);
+                    pathNode.setAttribute("fill", part.color);
+                    pathNode.setAttribute("stroke", "#FFFFFF");
+                    pathNode.setAttribute("stroke-width", "3");
+                    pathNode.setAttribute("transform", `translate(${startX - 50}, ${startY - 50}) scale(${part.scaleX}, ${part.scaleY}) rotate(${part.rotate}, 50, 50)`);
+                    dragPiece.appendChild(pathNode);
+
+                    // Add text label helper on piece if it's large enough
+                    const textLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    textLabel.setAttribute("x", startX);
+                    textLabel.setAttribute("y", startY + 5);
+                    textLabel.setAttribute("text-anchor", "middle");
+                    textLabel.setAttribute("fill", "#FFFFFF");
+                    textLabel.setAttribute("font-size", "11");
+                    textLabel.setAttribute("font-weight", "bold");
+                    textLabel.setAttribute("style", "pointer-events: none;");
+                    textLabel.textContent = shapeDef.name;
+                    dragPiece.appendChild(textLabel);
+
+                    svgCanvas.appendChild(dragPiece);
+                    attachDragEventListeners(dragPiece);
+                });
+
+                speakWord(`Let's build a ${currentTemplate.name}! Grab the colorful blocks.`);
+                showBubble(`Pick up a puzzle part and build the ${currentTemplate.name}!`);
+            }
+
+            // 3. Shapes & Colors Sorting Fun
+            else if (gameMode === 'sorter') {
+                document.getElementById('game-title').textContent = "🧺 Shape Toy Box Sort";
+                document.getElementById('game-subtitle').textContent = `Level ${level}`;
+
+                // Setup 3 colored buckets with cute labels at the bottom
+                const buckets = [
+                    { id: 'bucket-circle', shape: 'circle', color: '#10B981', label: 'Circle Box', x: 200, y: 380 },
+                    { id: 'bucket-square', shape: 'square', color: '#3B82F6', label: 'Square Box', x: 400, y: 380 },
+                    { id: 'bucket-star', shape: 'star', color: '#F59E0B', label: 'Star Box', x: 600, y: 380 }
+                ];
+
+                totalShapesToMatch = 6; // Kids must sort 6 random shapes into their respective bins
+
+                // Render beautiful SVG buckets
+                buckets.forEach(bucket => {
+                    const bucketGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    bucketGroup.dataset.bucketShape = bucket.shape;
+                    bucketGroup.dataset.x = bucket.x;
+                    bucketGroup.dataset.y = bucket.y;
+
+                    // Draw bucket tub
+                    const tub = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    tub.setAttribute("d", `M ${bucket.x - 70} 330 L ${bucket.x - 50} 430 Q ${bucket.x} 445 ${bucket.x + 50} 430 L ${bucket.x + 70} 330 Z`);
+                    tub.setAttribute("fill", bucket.color);
+                    tub.setAttribute("stroke", "#FFFFFF");
+                    tub.setAttribute("stroke-width", "5");
+                    bucketGroup.appendChild(tub);
+
+                    // Rim top rim overlay for depth
+                    const rim = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                    rim.setAttribute("cx", bucket.x);
+                    rim.setAttribute("cy", "330");
+                    rim.setAttribute("rx", "70");
+                    rim.setAttribute("ry", "15");
+                    rim.setAttribute("fill", "#FFFFFF");
+                    rim.setAttribute("opacity", "0.4");
+                    bucketGroup.appendChild(rim);
+
+                    // Cute target icon in center of basket
+                    const iconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    const shapeDef = CORE_GEOMETRIC_SHAPES[bucket.shape];
+                    iconPath.setAttribute("d", shapeDef.d);
+                    iconPath.setAttribute("fill", "#FFFFFF");
+                    iconPath.setAttribute("opacity", "0.85");
+                    iconPath.setAttribute("transform", `translate(${bucket.x - 20}, 355) scale(0.4)`);
+                    bucketGroup.appendChild(iconPath);
+
+                    // Bubble style typography label
+                    const labelText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    labelText.setAttribute("x", bucket.x);
+                    labelText.setAttribute("y", "415");
+                    labelText.setAttribute("fill", "#FFFFFF");
+                    labelText.setAttribute("font-size", "15");
+                    labelText.setAttribute("font-weight", "bold");
+                    labelText.setAttribute("text-anchor", "middle");
+                    labelText.textContent = bucket.label;
+                    bucketGroup.appendChild(labelText);
+
+                    svgCanvas.appendChild(bucketGroup);
+                });
+
+                // Generate random puzzle shapes to scatter in a beautiful wave on top shelf
+                const targetShapes = ['circle', 'square', 'star'];
+                for (let i = 0; i < totalShapesToMatch; i++) {
+                    const shapeKey = targetShapes[Math.floor(Math.random() * targetShapes.length)];
+                    const shapeDef = CORE_GEOMETRIC_SHAPES[shapeKey];
+                    const startX = 120 + i * 115;
+                    const startY = 130 + (i % 2 === 0 ? -25 : 25);
+
+                    const dragPiece = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    dragPiece.setAttribute("class", "draggable-piece cursor-grab");
+                    dragPiece.dataset.shapeKey = shapeKey;
+                    dragPiece.dataset.startX = startX;
+                    dragPiece.dataset.startY = startY;
+                    dragPiece.dataset.isSorterPart = "true";
+
+                    const itemPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    itemPath.setAttribute("d", shapeDef.d);
+                    itemPath.setAttribute("fill", shapeDef.color);
+                    itemPath.setAttribute("stroke", "#FFFFFF");
+                    itemPath.setAttribute("stroke-width", "4");
+                    itemPath.setAttribute("transform", `translate(${startX - 40}, ${startY - 40}) scale(0.8)`);
+                    dragPiece.appendChild(itemPath);
+
+                    svgCanvas.appendChild(dragPiece);
+                    attachDragEventListeners(dragPiece);
+                }
+
+                speakWord("Sort the toys! Put circles with circles, and stars with stars!");
+                showBubble("Drag the falling blocks into the correct toy baskets!");
+            }
+        }
+
+        // ================= BACKGROUND SCENE BUILDER =================
+        function renderCanvasBackdrop(type) {
+            // Draw gradient-like SVG backgrounds or beautiful elements
+            if (type === 'space') {
+                const spaceBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                spaceBg.setAttribute("width", "800"); spaceBg.setAttribute("height", "500");
+                spaceBg.setAttribute("fill", "#0F172A");
+                svgCanvas.appendChild(spaceBg);
+
+                // Add cartoon planets
+                const planet = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                planet.setAttribute("cx", "150"); planet.setAttribute("cy", "120"); planet.setAttribute("r", "40");
+                planet.setAttribute("fill", "#EC4899");
+                svgCanvas.appendChild(planet);
+
+                const ring = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                ring.setAttribute("cx", "150"); ring.setAttribute("cy", "120"); ring.setAttribute("rx", "60"); ring.setAttribute("ry", "15");
+                ring.setAttribute("fill", "none"); ring.setAttribute("stroke", "#F472B6"); ring.setAttribute("stroke-width", "8");
+                ring.setAttribute("transform", "rotate(-15, 150, 120)");
+                svgCanvas.appendChild(ring);
+
+                // Sparkling small stars
+                for (let i = 0; i < 8; i++) {
+                    const miniStar = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    miniStar.setAttribute("cx", Math.random() * 800);
+                    miniStar.setAttribute("cy", Math.random() * 300);
+                    miniStar.setAttribute("r", "3");
+                    miniStar.setAttribute("fill", "#FEF08A");
+                    svgCanvas.appendChild(miniStar);
+                }
+            } 
+            else if (type === 'ocean') {
+                const oceanBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                oceanBg.setAttribute("width", "800"); oceanBg.setAttribute("height", "500");
+                oceanBg.setAttribute("fill", "linear-gradient(to bottom, #38BDF8, #0369A1)");
+                oceanBg.setAttribute("fill", "#0284C7");
+                svgCanvas.appendChild(oceanBg);
+
+                // Waves lines
+                const wavePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                wavePath.setAttribute("d", "M 0 450 Q 100 430 200 450 T 400 450 T 600 450 T 800 450 L 800 500 L 0 500 Z");
+                wavePath.setAttribute("fill", "#0369A1");
+                svgCanvas.appendChild(wavePath);
+
+                // Little cartoon submarine background drawing
+                const subBody = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                subBody.setAttribute("cx", "650"); subBody.setAttribute("cy", "150"); subBody.setAttribute("rx", "50"); subBody.setAttribute("ry", "35");
+                subBody.setAttribute("fill", "#F59E0B");
+                svgCanvas.appendChild(subBody);
+
+                const subWindow = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                subWindow.setAttribute("cx", "640"); subWindow.setAttribute("cy", "150"); subWindow.setAttribute("r", "12");
+                subWindow.setAttribute("fill", "#E0F2FE");
+                svgCanvas.appendChild(subWindow);
+            } 
+            else {
+                // Default: Cozy Sunlit Meadow
+                const grass = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                grass.setAttribute("d", "M 0 400 Q 200 380 400 400 T 800 380 L 800 500 L 0 500 Z");
+                grass.setAttribute("fill", "#4ADE80");
+                svgCanvas.appendChild(grass);
+
+                // Floating cute butterfly
+                const bFly = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                bFly.setAttribute("transform", "translate(600, 100) scale(0.6)");
+                const wingL = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                wingL.setAttribute("cx", "-15"); wingL.setAttribute("cy", "0"); wingL.setAttribute("rx", "20"); wingL.setAttribute("ry", "25");
+                wingL.setAttribute("fill", "#F472B6");
+                const wingR = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+                wingR.setAttribute("cx", "15"); wingR.setAttribute("cy", "0"); wingR.setAttribute("rx", "20"); wingR.setAttribute("ry", "25");
+                wingR.setAttribute("fill", "#F472B6");
+                const bBody = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                bBody.setAttribute("x", "-5"); bBody.setAttribute("y", "-30"); bBody.setAttribute("width", "10"); bBody.setAttribute("height", "60"); bBody.setAttribute("rx", "5");
+                bBody.setAttribute("fill", "#475569");
+                
+                bFly.appendChild(wingL); bFly.appendChild(wingR); bFly.appendChild(bBody);
+                svgCanvas.appendChild(bFly);
+            }
+        }
+
+        // ================= LEVEL PROGRESSION & CELEBRATION =================
+        function checkLevelSuccess() {
+            if (matchedShapesCount === totalShapesToMatch) {
+                totalStars += 3;
+                document.getElementById('star-count').textContent = totalStars;
+
+                triggerSynth('success');
+                
+                // Fire dynamic star particles across the screen
+                triggerVictoryParticles();
+
+                // Announce custom speech feedback
+                let announcement = "Awesome job! You matched all the shapes!";
+                if (gameMode === 'builder') {
+                    const currentTemplate = BUILDER_TEMPLATES[(level - 1) % BUILDER_TEMPLATES.length];
+                    announcement = currentTemplate.announcement;
+                } else if (gameMode === 'sorter') {
+                    announcement = "Amazing sorting! All toys are back in the toy box!";
+                }
+                
+                speakWord(announcement);
+                showBubble("🌟 HOORAY! You did it! You earned three gold stars! 🌟");
+
+                // Present Level Complete Sticker Reward announcement
+                document.getElementById('badge-announcement').textContent = `🏆 You earned 3 Gold Stars and unlocked new stickers!`;
+                
+                setTimeout(() => {
+                    document.getElementById('modal-success').classList.remove('hidden');
+                }, 1000);
+            }
+        }
+
+        function onNextLevel() {
+            document.getElementById('modal-success').classList.add('hidden');
+            level++;
+            loadLevel();
+        }
+
+        // ================= STICKER BOOK CREATIVITY CANVAS =================
+        let placedStickers = [];
+
+        function loadStickerCanvasMode() {
+            svgCanvas.innerHTML = '';
+            
+            // Set beautiful scenic garden sky background
+            const grassBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            grassBg.setAttribute("width", "800"); grassBg.setAttribute("height", "500");
+            grassBg.setAttribute("fill", "#BAE6FD"); // Sky Blue
+            svgCanvas.appendChild(grassBg);
+
+            const greenMeadow = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+            greenMeadow.setAttribute("cx", "400"); greenMeadow.setAttribute("cy", "520");
+            greenMeadow.setAttribute("rx", "600"); greenMeadow.setAttribute("ry", "220");
+            greenMeadow.setAttribute("fill", "#86EFAC"); // Bright Grass
+            svgCanvas.appendChild(greenMeadow);
+
+            // Add cute background elements like a cartoon tree
+            const trunk = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            trunk.setAttribute("x", "100"); trunk.setAttribute("y", "280"); trunk.setAttribute("width", "30"); trunk.setAttribute("height", "150");
+            trunk.setAttribute("fill", "#92400E");
+            svgCanvas.appendChild(trunk);
+
+            const leaves = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            leaves.setAttribute("cx", "115"); leaves.setAttribute("cy", "240"); leaves.setAttribute("r", "70");
+            leaves.setAttribute("fill", "#22C55E");
+            svgCanvas.appendChild(leaves);
+
+            // Add beautiful rainbow in the backdrop
+            const rainbowColors = ["#EF4444", "#F97316", "#FBBF24", "#34D399", "#3B82F6", "#8B5CF6"];
+            rainbowColors.forEach((color, i) => {
+                const arch = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                arch.setAttribute("cx", "700"); arch.setAttribute("cy", "150");
+                arch.setAttribute("r", 150 - (i * 12));
+                arch.setAttribute("fill", "none");
+                arch.setAttribute("stroke", color);
+                arch.setAttribute("stroke-width", "12");
+                svgCanvas.appendChild(arch);
+            });
+
+            // Populate stickers shelf bar inside Drawer
+            const paletteContainer = document.getElementById('stickers-container');
+            paletteContainer.innerHTML = '';
+
+            STICKER_TEMPLATES.forEach((sticker, i) => {
+                // Ensure kids have stickers unlocked as they earn more totalStars!
+                const isUnlocked = totalStars >= (i * 3); 
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `flex flex-col items-center justify-center p-3 rounded-2xl bg-white shadow-md border-2 ${isUnlocked ? 'border-pink-300 cursor-grab hover:scale-115 active:scale-95' : 'border-gray-600 opacity-60'} min-w-[90px] transition-all`;
+                
+                if (isUnlocked) {
+                    itemDiv.innerHTML = `
+                        <span class="text-4xl ${sticker.class} inline-block">${sticker.icon}</span>
+                        <span class="text-[10px] text-gray-500 font-bold mt-1 text-center leading-tight">${sticker.name}</span>
+                    `;
+                    // Setup touch/mouse to spawn placing on the backdrop canvas
+                    itemDiv.addEventListener('pointerdown', (e) => {
+                        spawnStickerInCanvas(sticker.icon, e);
+                    });
+                } else {
+                    itemDiv.innerHTML = `
+                        <span class="text-3xl filter grayscale">🔒</span>
+                        <span class="text-[9px] text-yellow-600 font-bold mt-1 text-center leading-tight">Need ${i * 3} ⭐</span>
+                    `;
+                }
+                paletteContainer.appendChild(itemDiv);
+            });
+
+            speakWord("Welcome to sticker book! Touch stickers on the shelf to place them on your garden page!");
+            showBubble("Use your earned stars to unlock awesome stickers, then drag them around!");
+        }
+
+        function spawnStickerInCanvas(icon, e) {
+            triggerSynth('snap');
+            
+            // Spawn fresh sticker in the middle or near pointer
+            const startX = 400 + (Math.random() * 80 - 40);
+            const startY = 250 + (Math.random() * 80 - 40);
+
+            const stickerGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            stickerGroup.setAttribute("class", "placed-sticker cursor-grab active:cursor-grabbing");
+            stickerGroup.dataset.startX = startX;
+            stickerGroup.dataset.startY = startY;
+
+            // Render Sticker container circle
+            const bgCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            bgCircle.setAttribute("cx", startX);
+            bgCircle.setAttribute("cy", startY);
+            bgCircle.setAttribute("r", "35");
+            bgCircle.setAttribute("fill", "#FFFFFF");
+            bgCircle.setAttribute("stroke", "#F472B6");
+            bgCircle.setAttribute("stroke-width", "3");
+            bgCircle.setAttribute("stroke-dasharray", "4,4");
+            bgCircle.setAttribute("opacity", "0.9");
+            stickerGroup.appendChild(bgCircle);
+
+            // Add cute Emoji icon
+            const labelText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            labelText.setAttribute("x", startX);
+            labelText.setAttribute("y", startY + 12);
+            labelText.setAttribute("text-anchor", "middle");
+            labelText.setAttribute("font-size", "42");
+            labelText.textContent = icon;
+            stickerGroup.appendChild(labelText);
+
+            // Add simple delete button on the sticker corner
+            const deleteBtn = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            deleteBtn.setAttribute("cx", startX + 28);
+            deleteBtn.setAttribute("cy", startY - 28);
+            deleteBtn.setAttribute("r", "12");
+            deleteBtn.setAttribute("fill", "#EF4444");
+            deleteBtn.setAttribute("stroke", "#FFFFFF");
+            deleteBtn.setAttribute("stroke-width", "2");
+            deleteBtn.addEventListener('pointerdown', (evt) => {
+                evt.stopPropagation();
+                triggerSynth('boop-mismatch');
+                stickerGroup.remove();
+            });
+            stickerGroup.appendChild(deleteBtn);
+
+            const deleteX = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            deleteX.setAttribute("x", startX + 28);
+            deleteX.setAttribute("y", startY - 24);
+            deleteX.setAttribute("text-anchor", "middle");
+            deleteX.setAttribute("fill", "#FFFFFF");
+            deleteX.setAttribute("font-size", "12");
+            deleteX.setAttribute("font-weight", "bold");
+            deleteX.setAttribute("style", "pointer-events:none;");
+            deleteX.textContent = "✕";
+            stickerGroup.appendChild(deleteX);
+
+            svgCanvas.appendChild(stickerGroup);
+            attachDragEventListeners(stickerGroup);
+        }
+
+        function clearStickers() {
+            triggerSynth('boop-mismatch');
+            loadStickerCanvasMode();
+        }
+
+        function switchToStickerBookFromModal() {
+            document.getElementById('modal-success').classList.add('hidden');
+            launchMode('stickers');
+        }
+
+        // ================= GENERAL DRAGGING ALGORITHMS =================
+        function attachDragEventListeners(element) {
+            element.addEventListener('pointerdown', onPointerDown);
+        }
+
+        function onPointerDown(e) {
+            e.preventDefault();
+            isDragging = true;
+            dragTarget = e.currentTarget;
+
+            // Visual feedback - bring dragging piece to absolute front layer of SVG
+            svgCanvas.appendChild(dragTarget);
+            dragTarget.classList.add('dragging');
+
+            const coords = getSVGCoords(e);
+            
+            // Record original state
+            const origX = parseFloat(dragTarget.dataset.startX);
+            const origY = parseFloat(dragTarget.dataset.startY);
+            
+            dragStartOffset.x = coords.x - origX;
+            dragStartOffset.y = coords.y - origY;
+
+            dragOrigCoords.x = origX;
+            dragOrigCoords.y = origY;
+
+            // Trigger mousemove & mouseup on screen window level to ensure robust dragging outside canvas
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+        }
+
+        function onPointerMove(e) {
+            if (!isDragging || !dragTarget) return;
+            e.preventDefault();
+
+            const coords = getSVGCoords(e);
+            const newX = coords.x - dragStartOffset.x;
+            const newY = coords.y - dragStartOffset.y;
+
+            // Update piece coordinate attributes
+            dragTarget.dataset.startX = newX;
+            dragTarget.dataset.startY = newY;
+
+            // Draw real-time move transforms
+            const isBuilder = dragTarget.dataset.isBuilderPart === "true";
+            
+            if (isBuilder) {
+                // Keep scaled transformations preserved while translating piece position
+                const conf = dragTarget.partConfiguration;
+                dragTarget.children[0].setAttribute("transform", `translate(${newX - 50}, ${newY - 50}) scale(${conf.scaleX}, ${conf.scaleY}) rotate(${conf.rotate}, 50, 50)`);
+                // Check if label text exists on child node [1]
+                if (dragTarget.children[1] && dragTarget.children[1].tagName === 'text') {
+                    dragTarget.children[1].setAttribute("x", newX);
+                    dragTarget.children[1].setAttribute("y", newY + 5);
+                }
+            } else if (dragTarget.classList.contains('placed-sticker')) {
+                // Sticker dragging logic
+                dragTarget.children[0].setAttribute("cx", newX);
+                dragTarget.children[0].setAttribute("cy", newY);
+                dragTarget.children[1].setAttribute("x", newX);
+                dragTarget.children[1].setAttribute("y", newY + 12);
+                dragTarget.children[2].setAttribute("cx", newX + 28);
+                dragTarget.children[2].setAttribute("cy", newY - 28);
+                dragTarget.children[3].setAttribute("x", newX + 28);
+                dragTarget.children[3].setAttribute("y", newY - 24);
+            } else {
+                // Simple Classic/Sorter shape dragging logic
+                dragTarget.children[0].setAttribute("transform", `translate(${newX - 46}, ${newY - 43})`); // shadow offset
+                dragTarget.children[1].setAttribute("transform", `translate(${newX - 50}, ${newY - 50})`); // front vector
+                
+                // Keep cartoon face moving in sync
+                for (let i = 2; i < dragTarget.children.length; i++) {
+                    const child = dragTarget.children[i];
+                    if (child.tagName === 'circle') {
+                        const originalCx = child.classList.contains('blush') ? 0 : 0; // Not critical
+                        // Simple offset based on index relative to base shape
+                        if (i === 2) { child.setAttribute("cx", newX - 12); child.setAttribute("cy", newY); }
+                        if (i === 3) { child.setAttribute("cx", newX + 12); child.setAttribute("cy", newY); }
+                        if (i === 4) { child.setAttribute("cx", newX - 22); child.setAttribute("cy", newY + 8); }
+                        if (i === 5) { child.setAttribute("cx", newX + 22); child.setAttribute("cy", newY + 8); }
+                    } else if (child.tagName === 'path') {
+                        child.setAttribute("d", `M ${newX - 6} ${newY + 10} Q ${newX} ${newY + 16} ${newX + 6} ${newY + 10}`);
+                    }
+                }
+            }
+        }
+
+        function onPointerUp(e) {
+            if (!isDragging || !dragTarget) return;
+            isDragging = false;
+            dragTarget.classList.remove('dragging');
+
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', onPointerUp);
+
+            const finalX = parseFloat(dragTarget.dataset.startX);
+            const finalY = parseFloat(dragTarget.dataset.startY);
+
+            // Handle Snap Detection based on Mode
+            let matched = false;
+
+            // 1. Classic Shape Snapping Logic
+            if (gameMode === 'classic') {
+                const shapeKey = dragTarget.dataset.shapeKey;
+                // Find matching silhouette shadow target
+                const targets = document.querySelectorAll('.shadow-target');
+                targets.forEach(target => {
+                    if (target.dataset.shapeKey === shapeKey) {
+                        const tX = parseFloat(target.dataset.targetX);
+                        const tY = parseFloat(target.dataset.targetY);
+                        
+                        // Check proximity (65 pixel magnet distance radius)
+                        const distance = Math.hypot(finalX - tX, finalY - tY);
+                        if (distance < 65) {
+                            matched = true;
+                            // Snap permanently into silhouette target position
+                            snapElement(dragTarget, tX, tY, shapeKey);
+                        }
+                    }
+                });
+            }
+            // 2. Toy Builder Snapping Logic
+            else if (gameMode === 'builder' && dragTarget.dataset.isBuilderPart === "true") {
+                const tX = parseFloat(dragTarget.dataset.targetX);
+                const tY = parseFloat(dragTarget.dataset.targetY);
+                
+                const distance = Math.hypot(finalX - tX, finalY - tY);
+                if (distance < 60) {
+                    matched = true;
+                    snapElement(dragTarget, tX, tY, dragTarget.dataset.shapeKey, true);
+                }
+            }
+            // 3. Sorting Fun Snapping Logic (Tossed into Bucket)
+            else if (gameMode === 'sorter' && dragTarget.dataset.isSorterPart === "true") {
+                const shapeKey = dragTarget.dataset.shapeKey;
+                const buckets = svgCanvas.querySelectorAll('[data-bucket-shape]');
+                
+                buckets.forEach(bucket => {
+                    const bX = parseFloat(bucket.dataset.x);
+                    const bY = parseFloat(bucket.dataset.y);
+                    
+                    const distance = Math.hypot(finalX - bX, finalY - (bY - 40));
+                    if (distance < 90) { // Large catching zone
+                        if (bucket.dataset.bucketShape === shapeKey) {
+                            matched = true;
+                            
+                            // Visual disappearing falling bounce effect inside basket
+                            triggerSynth('sort-success');
+                            dragTarget.remove();
+                            
+                            matchedShapesCount++;
+                            triggerFloatingConfetti(bX, bY);
+                            checkLevelSuccess();
+                        } else {
+                            // Incorrect sort feedback boop
+                            triggerSynth('boop-mismatch');
+                            showBubble("Opps! That box fits another shape! Try another one.");
+                        }
+                    }
+                });
+            }
+
+            // If not snapped correctly, spring back playfully to its original shelf home
+            if (!matched && !dragTarget.classList.contains('placed-sticker')) {
+                triggerSynth('boop-mismatch');
+                springBack(dragTarget, dragOrigCoords.x, dragOrigCoords.y);
+            }
+
+            dragTarget = null;
+        }
+
+        // Snap active piece onto target shadow coordinates with confetti pop
+        function snapElement(element, x, y, shapeKey, isBuilder = false) {
+            triggerSynth('snap');
+            element.classList.remove('cursor-grab');
+            element.style.pointerEvents = 'none'; // Lock interactions
+
+            // Smooth snapping visual transform rewrite
+            if (isBuilder) {
+                const conf = element.partConfiguration;
+                element.children[0].setAttribute("transform", `translate(${x - 50}, ${y - 50}) scale(${conf.scaleX}, ${conf.scaleY}) rotate(${conf.rotate}, 50, 50)`);
+                if (element.children[1] && element.children[1].tagName === 'text') {
+                    element.children[1].setAttribute("x", x);
+                    element.children[1].setAttribute("y", y + 5);
+                }
+            } else {
+                element.children[0].setAttribute("transform", `translate(${x - 46}, ${y - 43})`);
+                element.children[1].setAttribute("transform", `translate(${x - 50}, ${y - 50})`);
+                
+                // Keep cartoon face aligned
+                if (element.children[2]) element.children[2].setAttribute("cx", x - 12);
+                if (element.children[2]) element.children[2].setAttribute("cy", y);
+                if (element.children[3]) element.children[3].setAttribute("cx", x + 12);
+                if (element.children[3]) element.children[3].setAttribute("cy", y);
+                if (element.children[4]) element.children[4].setAttribute("cx", x - 22);
+                if (element.children[4]) element.children[4].setAttribute("cy", y + 8);
+                if (element.children[5]) element.children[5].setAttribute("cx", x + 22);
+                if (element.children[5]) element.children[5].setAttribute("cy", y + 8);
+                if (element.children[6]) element.children[6].setAttribute("d", `M ${x - 6} ${y + 10} Q ${x} ${y + 16} ${x + 6} ${y + 10}`);
+            }
+
+            matchedShapesCount++;
+
+            // Flash screen or particle sparks
+            triggerFloatingConfetti(x, y);
+
+            // Play educational speech helper
+            const shapeFriendlyName = CORE_GEOMETRIC_SHAPES[shapeKey]?.name || "Block";
+            speakWord(`Good job! That's a ${shapeFriendlyName}!`);
+            showBubble(`Wonderful match! That is indeed a ${shapeFriendlyName}!`);
+
+            checkLevelSuccess();
+        }
+
+        // Spring element back animation using CSS transitions
+        function springBack(element, x, y) {
+            element.classList.add('transition-all', 'duration-300');
+            element.dataset.startX = x;
+            element.dataset.startY = y;
+
+            const isBuilder = element.dataset.isBuilderPart === "true";
+
+            if (isBuilder) {
+                const conf = element.partConfiguration;
+                element.children[0].setAttribute("transform", `translate(${x - 50}, ${y - 50}) scale(${conf.scaleX}, ${conf.scaleY}) rotate(${conf.rotate}, 50, 50)`);
+                if (element.children[1] && element.children[1].tagName === 'text') {
+                    element.children[1].setAttribute("x", x);
+                    element.children[1].setAttribute("y", y + 5);
+                }
+            } else {
+                element.children[0].setAttribute("transform", `translate(${x - 46}, ${y - 43})`);
+                element.children[1].setAttribute("transform", `translate(${x - 50}, ${y - 50})`);
+                if (element.children[2]) element.children[2].setAttribute("cx", x - 12);
+                if (element.children[2]) element.children[2].setAttribute("cy", y);
+                if (element.children[3]) element.children[3].setAttribute("cx", x + 12);
+                if (element.children[3]) element.children[3].setAttribute("cy", y);
+                if (element.children[4]) element.children[4].setAttribute("cx", x - 22);
+                if (element.children[4]) element.children[4].setAttribute("cy", y + 8);
+                if (element.children[5]) element.children[5].setAttribute("cx", x + 22);
+                if (element.children[5]) element.children[5].setAttribute("cy", y + 8);
+                if (element.children[6]) element.children[6].setAttribute("d", `M ${x - 6} ${y + 10} Q ${x} ${y + 16} ${x + 6} ${y + 10}`);
+            }
+
+            // Clean transition helpers when finished
+            setTimeout(() => {
+                element.classList.remove('transition-all', 'duration-300');
+            }, 300);
+        }
+
+        // ================= EYE-TRACKING CUTE SUN SIDEKICK ANIMATION =================
+        function setupSunnyAnimation() {
+            window.addEventListener('pointermove', (e) => {
+                const sunny = document.getElementById('sunny-sidekick');
+                if (!sunny) return;
+
+                const rect = sunny.getBoundingClientRect();
+                const sunnyCenterX = rect.left + rect.width / 2;
+                const sunnyCenterY = rect.top + rect.height / 2;
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                const dx = clientX - sunnyCenterX;
+                const dy = clientY - sunnyCenterY;
+                const angle = Math.atan2(dy, dx);
+                
+                // Cap extreme look vectors
+                const distance = Math.min(4, Math.hypot(dx, dy) / 40);
+                const pupilX = Math.cos(angle) * distance;
+                const pupilY = Math.sin(angle) * distance;
+
+                document.getElementById('pupil-left').style.transform = `translate(${pupilX}px, ${pupilY}px)`;
+                document.getElementById('pupil-right').style.transform = `translate(${pupilX}px, ${pupilY}px)`;
+            });
+        }
+
+        // ================= FUN FLOATING CONFETTI BURSTS =================
+        function triggerFloatingConfetti(startX, startY) {
+            const colors = ['#F472B6', '#60A5FA', '#34D399', '#FBBF24', '#C084FC', '#22D3EE'];
+            
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                particle.setAttribute("cx", startX);
+                particle.setAttribute("cy", startY);
+                particle.setAttribute("r", Math.random() * 5 + 4);
+                particle.setAttribute("fill", colors[Math.floor(Math.random() * colors.length)]);
+                
+                svgCanvas.appendChild(particle);
+
+                // Compute randomized launch vector physics
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 6 + 4;
+                let vx = Math.cos(angle) * speed;
+                let vy = Math.sin(angle) * speed;
+                let curX = startX;
+                let curY = startY;
+                let life = 35;
+
+                const step = () => {
+                    curX += vx;
+                    curY += vy;
+                    vy += 0.2; // Gravity
+                    life--;
+
+                    particle.setAttribute("cx", curX);
+                    particle.setAttribute("cy", curY);
+                    particle.setAttribute("opacity", life / 35);
+
+                    if (life > 0) {
+                        requestAnimationFrame(step);
+                    } else {
+                        particle.remove();
+                    }
+                };
+                requestAnimationFrame(step);
+            }
+        }
+
+        // Fullscreen dynamic starburst particles on levels victory
+        function triggerVictoryParticles() {
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    triggerFloatingConfetti(200 + Math.random() * 400, 150 + Math.random() * 200);
+                }, i * 250);
+            }
+        }
+
+        // Helper speech bubble prompter bubble animation
+        function showBubble(text) {
+            const bubble = document.getElementById('speech-bubble');
+            bubble.textContent = text;
+            bubble.style.transform = 'scale(1)';
+            
+            // Auto hide speech bubble after 6 seconds
+            setTimeout(() => {
+                bubble.style.transform = 'scale(0)';
+            }, 6000);
+        }
+
+        // Fisher-Yates array shuffling tool
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Auto trigger audio context initialization on primary page interact
+        window.addEventListener('click', initAudio, { once: true });
+        window.addEventListener('touchstart', initAudio, { once: true });
+    </script>
+</body>
+</html>
